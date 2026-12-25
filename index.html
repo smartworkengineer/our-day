@@ -85,7 +85,7 @@ main>*{flex:none}
 .send{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 20px 52px}
 .send textarea{flex:1;min-width:0;height:48px;resize:none;border:1px solid var(--edge);border-radius:16px;padding:11px 16px;background:#fff}
 .send button{flex:none;height:48px;padding:0 18px;border-radius:16px}
-nav{flex:none;height:calc(88px + env(safe-area-inset-bottom));padding:0 8px calc(12px + env(safe-area-inset-bottom));background:#fff;display:grid;grid-template-columns:1fr 1fr 88px 1fr 1fr;align-items:center}
+nav{flex:none;height:calc(88px + env(safe-area-inset-bottom));padding:0 8px calc(12px + env(safe-area-inset-bottom));background:#fff;display:grid;grid-template-columns:1fr 1fr 1fr 80px 1fr 1fr;align-items:center}
 nav button{position:relative;height:56px;color:#5A6880;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 nav button[aria-current]{color:var(--ink)}
 nav .mic{justify-self:center;width:76px;height:76px;margin-top:-40px;border:6px solid var(--bg);border-radius:50%;background:var(--sun);color:var(--ink)}
@@ -114,6 +114,9 @@ nav em{position:absolute;top:0;left:calc(50% + 6px);min-width:20px;height:20px;b
 .form .need{border-color:#C98A00;background:#FFF7E0}
 .tip{background:#FFF0C2;color:#5C3F00;border-radius:12px;padding:10px 12px;font-size:14px}
 .foot{flex:none;display:flex;gap:8px;padding:10px 20px calc(22px + env(safe-area-inset-bottom))}
+.strip{display:flex;gap:8px}
+.strip button{flex:1;min-height:60px;border-radius:18px;background:#fff;text-align:left;padding:8px 16px;font-weight:600}
+.strip span{display:block;font-size:14px;font-weight:400;color:var(--sub)}
 .toast{white-space:pre-line;position:absolute;left:20px;right:20px;top:calc(14px + env(safe-area-inset-top));background:var(--ink);color:#fff;border-radius:16px;padding:14px 18px;font-weight:500;z-index:5;box-shadow:0 0 0 2px #fff}
 .toast.err{background:#8C1D18}
 .askbtn{flex:none;margin-left:auto;width:44px;height:44px;border-radius:22px;background:var(--sun);display:grid;place-items:center}
@@ -192,7 +195,7 @@ var CALL = { '남편': '남편분', '아내': '와이프분' };
 function polite(i) { return i.polite || CALL[i.from] + '이 정중하게 부탁하셨어요.'; }
 var me = '', ot = '';
 function setMe(m) { me = m; ot = m === '남편' ? '아내' : '남편'; }
-var S = { scr: 'today', back: 'today', sel: D.today, mon: D.today.slice(0, 7), filter: '전체', box: 'in', draft: '',
+var S = { scr: 'today', back: 'today', sel: D.today, mon: D.today.slice(0, 7), filter: '전체', box: 'in', list: '살 것', ldraft: '', draft: '',
           forms: [], editId: null, heard: '', voice: 'listen', msg: '', typed: '', saving: false };
 var pending = 0, epoch = 0, syncing = false, lastSync = new Date(), offline = false, toastTimer, askDel = false;
 var app = document.getElementById('app');
@@ -220,7 +223,7 @@ var I = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
   req: '<path d="M21 4L10 15M21 4l-7 17-4-6-6-4z"/>', talk: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
   sync: '<path d="M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5"/>',
-  chk: '<path stroke="#fff" stroke-width="4" d="M5 12l5 5L20 7"/>', ask: '<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 15.500v4M17 17.500h4"/>', up: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>'
+  chk: '<path stroke="#fff" stroke-width="4" d="M5 12l5 5L20 7"/>', list: '<path d="M9 4h6v3H9zM9 5H6v15.500h12V5h-3M9 12l1.500 1.500L14 10M9 17h6"/>', ask: '<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 15.500v4M17 17.500h4"/>', up: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>'
 };
 
 /* ── 서버와 주고받기 ── */
@@ -366,10 +369,13 @@ function vToday() {
   if (asks.length) h += sec('답을 기다리는 부탁', '', asks.map(function (i) {
     return '<div class="ask"><div><strong>' + esc(i.title) + '</strong><p style="margin:4px 0 6px">' + esc(polite(i)) + '</p><span class="sub">' + esc([dayName(i.date) + (i.time ? ' ' + i.time : ''), i.note].filter(Boolean).join(', ')) + '</span></div>' + askBtns(i) + '</div>';
   }).join(''));
+  var nice = D.items.filter(function (i) { return i.kind === '부탁' && i.from === me && i.status === '완료' && !i.thanks && (i.doneAt || '').slice(0, 10) >= plus(t, -2); });
+  if (nice.length) h += sec((ot === '남편' ? '남편이' : '와이프가') + ' 끝낸 부탁', '', nice.map(function (i) { return '<div class="req" style="flex-direction:row;align-items:center"><b style="flex:1">' + esc(i.title) + '</b><button class="btn sun" style="flex:none" data-a="thanks" data-id="' + esc(i.id) + '">고마워요</button></div>'; }).join(''));
   h += sec('오늘 내가 할 일', mine.length ? (left ? left + '개 남음' : '모두 끝') : '', mine.length ? rows(mine) : '<div class="card"><p class="none">오늘은 맡은 일이 없어요.</p></div>');
   if (late.length) h += sec('밀린 일', late.length + '개', rows(late, 1));
   if (free.length) h += sec('날짜 없는 일', free.length + '개', rows(free));
   h += sec(ot + '의 오늘', '', theirs.length ? theirs.map(tint).join('') : '<p class="sub">등록된 일이 없어요.</p>');
+  h += '<div class="strip">' + LISTS.map(function (k) { var l = openList(k); return '<button data-a="lgo" data-id="' + k + '">' + k + ' ' + l.length + '<span>' + (l.length ? esc(l.slice(0, 2).map(function (x) { return x.text; }).join(', ')) : '비어 있어요') + '</span></button>'; }).join('') + '</div>';
   h += sec('내일 준비', '', next.length ? next.map(tint).join('') : '<p class="sub">내일은 비어 있어요.</p>');
   h += pushLine() + '<button class="link sub" data-a="who">' + NAME[me] + (me === '남편' ? '으로' : '로') + ' 보는 중, 바꾸기</button>';
   return h;
@@ -399,6 +405,7 @@ function vReq() {
     '<div class="sec">' + (l.map(function (i) {
       var s = ST[i.status] || ST['남음'], end = i.status === '완료';
       return '<article class="req"><button class="h ' + (end ? 'done' : '') + '" data-a="edit" data-id="' + esc(i.id) + '"><span><b>' + esc(i.title) + '</b><span class="sub">' + esc([dayName(i.date) + (i.time ? ' ' + i.time : ''), i.note].filter(Boolean).join(', ')) + '</span>' + (end ? '' : '<span style="display:block;margin-top:6px;font-size:15px">' + esc(polite(i)) + '</span>') + '</span><span class="tag" style="background:' + s[0] + ';color:' + s[1] + '">' + esc(i.status) + '</span></button>' +
+        (end && (i.thanks || !inn) ? (i.thanks ? '<p class="sub">' + (inn ? CALL[ot] + '이 고마워했어요.' : '고마움을 전했어요.') + '</p>' : '<button class="btn sun" data-a="thanks" data-id="' + esc(i.id) + '">고마워요</button>') : '') +
         (!inn || end ? '' : i.status === '답 기다림' ? askBtns(i) : '<button class="btn dark" data-a="check" data-id="' + esc(i.id) + '">다 했어요</button>') + '</article>';
     }).join('') || '<p class="sub">' + (inn ? '받은 부탁이 없어요.' : '보낸 부탁이 없어요. 마이크를 누르고 "~해 줘"라고 말해 보세요.') + '</p>') + '</div>';
 }
@@ -418,10 +425,24 @@ function nav() {
   var asks = D.items.filter(function (i) { return i.kind === '부탁' && i.who === me && i.status === '답 기다림'; }).length;
   var talks = D.talks.filter(function (t) { return t.by !== me && !t.read; }).length;
   var b = function (k, n, c) { return '<button data-a="go" data-id="' + k + '"' + (S.scr === k ? ' aria-current="page"' : '') + '>' + ic(I[k]) + n + (c ? '<em>' + c + '</em>' : '') + '</button>'; };
-  return b('today', '오늘') + b('cal', '캘린더') + '<button class="mic" data-a="voice" aria-label="말로 등록하기">' + ic(I.mic, 30) + '</button>' + b('req', '부탁', asks) + b('talk', '이야기', talks);
+  return b('today', '오늘') + b('cal', '캘린더') + b('list', '목록') + '<button class="mic" data-a="voice" aria-label="말로 등록하기">' + ic(I.mic, 30) + '</button>' + b('req', '부탁', asks) + b('talk', '이야기', talks);
 }
-var VIEW = { today: vToday, cal: vCal, req: vReq, talk: vTalk };
-function title() { return S.scr === 'today' ? long(D.today) : { cal: '캘린더', req: '부탁', talk: '이야기', ask: '물어보기' }[S.scr]; }
+/* ── 살 것, 정할 것 ── */
+var LISTS = ['살 것', '정할 것'];
+function isList(k) { return LISTS.indexOf(k) >= 0; }
+function openList(k) { return (D.lists || []).filter(function (x) { return x.list === k && !x.done; }); }
+function vList() {
+  var k = S.list, open = openList(k), done = (D.lists || []).filter(function (x) { return x.list === k && x.done; }).sort(function (a, b) { return a.doneAt < b.doneAt ? 1 : -1; });
+  var line = function (x) {
+    return '<div class="row ' + (x.done ? 'done' : '') + '" style="--c:#17233B"><button class="chk ' + (x.done ? 'on' : '') + '" data-a="lcheck" data-id="' + esc(x.id) + '" aria-label="' + esc(x.text) + (x.done ? ' 완료 취소' : ' 완료') + '"><span>' + ic(I.chk, 14) + '</span></button>' +
+      '<button class="body" data-a="ledit" data-id="' + esc(x.id) + '"><span><b>' + esc(x.text) + '</b>' + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span><span style="font-size:13px;color:' + (C[x.done ? x.doneBy : x.by] || C['같이']).c + '">' + (NAME[x.done ? x.doneBy : x.by] || '') + '</span></button></div>';
+  };
+  return '<div class="seg" role="group" aria-label="목록 종류">' + LISTS.map(function (n) { var c = openList(n).length; return '<button data-a="lpick" data-id="' + n + '" aria-pressed="' + (n === k) + '">' + n + (c ? ' ' + c : '') + '</button>'; }).join('') + '</div>' +
+    (open.length ? '<div class="card">' + open.map(line).join('') + '</div>' : '<p class="sub">' + (k === '살 것' ? '살 것이 없어요. 아래에 적거나 "우유랑 계란 떨어졌어"라고 말해 보세요.' : '정할 것이 없어요. 같이 상의할 일을 적어 두세요.') + '</p>') +
+    (done.length ? sec(k === '살 것' ? '산 것' : '정한 것', '2주 뒤 화면에서 사라져요', '<div class="card">' + done.slice(0, 30).map(line).join('') + '</div>') : '');
+}
+var VIEW = { today: vToday, cal: vCal, list: vList, req: vReq, talk: vTalk };
+function title() { return S.scr === 'today' ? long(D.today) : { cal: '캘린더', list: '목록', req: '부탁', talk: '이야기', ask: '물어보기' }[S.scr]; }
 
 /* ── 누구로 들어갈지 고르기 ── */
 var NAME = { '남편': '남편', '아내': '와이프' };
@@ -460,8 +481,9 @@ function draw() {
   if (S.scr === 'voice') return drawVoice();
   if (S.scr === 'form') return drawForm();
   var ask = S.scr === 'ask';
-  app.innerHTML = '<header><h1>' + title() + '</h1>' + (me === '아내' && !WIDE && (S.scr === 'cal' || S.scr === 'req' || S.scr === 'talk') ? '<button class="askbtn" data-a="go" data-id="ask" aria-label="물어보기">' + ic(I.ask) + '</button>' : '') + '<button class="sync" data-a="sync" aria-label="' + me + ' 화면, 지금 새로고침" style="background:' + C[me].t + ';color:' + C[me].c + '"></button></header>' + (ask ? '<div class="slot"></div>' : '<main>' + view() + '</main>') +
+  app.innerHTML = '<header><h1>' + title() + '</h1>' + (me === '아내' && !WIDE && (S.scr === 'cal' || S.scr === 'list' || S.scr === 'req' || S.scr === 'talk') ? '<button class="askbtn" data-a="go" data-id="ask" aria-label="물어보기">' + ic(I.ask) + '</button>' : '') + '<button class="sync" data-a="sync" aria-label="' + me + ' 화면, 지금 새로고침" style="background:' + C[me].t + ';color:' + C[me].c + '"></button></header>' + (ask ? '<div class="slot"></div>' : '<main>' + view() + '</main>') +
     (S.scr === 'talk' ? '<form class="send" data-f="talk"><button type="button" class="out" style="font-weight:600;padding:0 12px" data-a="soften">순하게</button><textarea aria-label="하고 싶은 이야기" placeholder="하고 싶은 이야기" maxlength="1000">' + esc(S.draft) + '</textarea><button type="submit" class="dark" style="font-weight:600">남기기</button></form>' : '') +
+    (S.scr === 'list' ? '<form class="send" data-f="list"><textarea aria-label="목록에 적기" rows="1" maxlength="500" placeholder="' + (S.list === '살 것' ? '우유, 계란, 휴지' : '여름휴가 어디로 갈지') + '">' + esc(S.ldraft) + '</textarea><button type="submit" class="dark" style="font-weight:600">적기</button></form>' : '') +
     '<nav aria-label="주 메뉴">' + nav() + '</nav>';
   head();
   if (ask) { app.querySelector('.slot').appendChild(chatEl); chatDraw(true); }
@@ -588,11 +610,11 @@ function drawForm() {
   app.innerHTML = '<header><h1>' + (ed ? '고치기' : S.heard ? '이렇게 등록할까요?' : '직접 입력') + '</h1><button class="link" data-a="cancel" style="text-decoration:none">취소</button></header><main class="fm" style="gap:14px;padding-bottom:16px">' +
     (S.heard && !ed ? '<p class="sub">들은 말: ' + esc(S.heard) + '</p>' : '') +
     S.forms.map(function (f, k) {
-      var talk = f.kind === '이야기', a = ' data-k="' + k + '" data-n=';
+      var lst = isList(f.kind), talk = f.kind === '이야기', a = ' data-k="' + k + '" data-n=';
       return '<div class="form"' + '>' + (f.check ? '<p class="tip full">' + esc(f.check) + '</p>' : '') +
-        '<label class="full">' + (talk ? '이야기' : '제목') + (talk ? '<textarea' + a + '"title" maxlength="1000">' + esc(f.title) + '</textarea>' : '<input' + a + '"title" maxlength="100" value="' + esc(f.title) + '" class="' + (f.title ? '' : 'need') + '">') + '</label>' +
-        '<label>종류<select' + a + '"kind">' + opt(ed ? ['일정', '할 일', '부탁'] : ['일정', '할 일', '부탁', '이야기'], f.kind) + '</select></label>' +
-        (talk ? '<span></span>' : '<label>담당<select' + a + '"who" style="background:' + C[f.who].t + ';color:' + C[f.who].c + '">' + opt(['남편', '아내', '같이'], f.who) + '</select></label>' +
+        '<label class="full">' + (talk ? '이야기' : lst ? '내용' : '제목') + (talk ? '<textarea' + a + '"title" maxlength="1000">' + esc(f.title) + '</textarea>' : '<input' + a + '"title" maxlength="100" value="' + esc(f.title) + '" class="' + (f.title ? '' : 'need') + '">') + '</label>' +
+        '<label>종류<select' + a + '"kind">' + opt(ed ? (lst ? LISTS : ['일정', '할 일', '부탁']) : ['일정', '할 일', '부탁', '살 것', '정할 것', '이야기'], f.kind) + '</select></label>' +
+        (talk ? '<span></span>' : lst ? '<span></span><label class="full">메모<input' + a + '"note" maxlength="300" value="' + esc(f.note) + '" placeholder="' + (f.kind === '살 것' ? '브랜드, 수량' : '결정한 내용, 의견') + '"></label>' : '<label>담당<select' + a + '"who" style="background:' + C[f.who].t + ';color:' + C[f.who].c + '">' + opt(['남편', '아내', '같이'], f.who) + '</select></label>' +
           '<label>날짜<input type="date"' + a + '"date" value="' + f.date + '" class="' + (f.kind === '일정' && !f.date ? 'need' : '') + '"></label><label>시간<input type="time"' + a + '"time" value="' + f.time + '"></label>' +
           '<label class="full">메모<input' + a + '"note" maxlength="300" value="' + esc(f.note) + '" placeholder="장소, 준비물"></label>' +
           (f.kind === '부탁' && (!ed || (find(ed) || {}).from !== ot) ? '<label class="full">' + ot + '에게 이렇게 전해요<textarea style="height:96px"' + a + '"polite" maxlength="300" placeholder="비워 두면: ' + CALL[me] + '이 정중하게 부탁하셨어요.">' + esc(f.polite) + '</textarea></label>' : '')) +
@@ -607,11 +629,13 @@ function saveForm() {
   var f = S.forms, bad = f.filter(function (x) { return !x.title.trim() || (x.kind === '일정' && !x.date); })[0];
   if (bad) return toast(bad.title.trim() ? '"' + bad.title + '"의 날짜를 골라 주세요.' : '제목을 적어 주세요.', 1);
   S.saving = true; drawForm();
-  var ed = S.editId, day = f.map(function (x) { return x.kind === '이야기' ? '' : x.date; }).filter(Boolean)[0];
+  var ed = S.editId, day = f.map(function (x) { return x.kind === '이야기' || isList(x.kind) ? '' : x.date; }).filter(Boolean)[0];
   // 화면을 먼저 옮기지 않고 저장이 끝난 뒤 옮겨, 실패해도 말한 내용이 남게 합니다.
-  write(ed ? 'update' : 'add', ed ? { id: ed, item: f[0] } : { items: f }).then(function () {
+  var lst = isList(f[0].kind);
+  (ed && lst ? write('listSet', { id: ed, list: f[0].kind, text: f[0].title, note: f[0].note }) : write(ed ? 'update' : 'add', ed ? { id: ed, item: f[0] } : { items: f })).then(function () {
     S.saving = false; S.heard = '';
     if (!ed && day) { S.sel = day; S.mon = day.slice(0, 7); S.filter = '전체'; go('cal'); }
+    else if (!ed && lst) { S.list = f[0].kind; go('list'); }
     else go(!ed && f[0].kind === '이야기' ? 'talk' : !ed && f[0].kind === '부탁' ? (S.box = 'out', 'req') : S.back);
     toast(ed ? '고쳤어요.' : f.length + '건 등록했어요. ' + ot + ' 화면에도 곧 보여요.');
   }, function (e) { S.saving = false; drawForm(); toast(e.message, 1); });
@@ -663,7 +687,7 @@ function chatDraw(end) {
   var h = CH.list.map(function (r, i) {
     if (r.who !== 'AI') return '<div class="q">' + esc(r.text) + '</div>';
     return '<div class="a"><p>' + md(r.text) + '</p><div class="chips">' + ('speechSynthesis' in window ? '<button data-a="say" data-id="' + i + '">읽기</button>' : '') +
-      (i > CH.list.length - 5 ? times(r.text).map(function (n) { return '<button data-a="tnew" data-id="' + n + '">' + mins(n) + ' 타이머</button>'; }).join('') : '') + '</div></div>';
+      (i > CH.list.length - 5 ? (/재료|큰술|작은술|인분/.test(r.text) ? '<button data-a="shop" data-id="' + i + '">재료 담기</button>' : '') + times(r.text).map(function (n) { return '<button data-a="tnew" data-id="' + n + '">' + mins(n) + ' 타이머</button>'; }).join('') : '') + '</div></div>';
   }).join('');
   if (!h && !CH.wait) h = '<p class="sub">요리하다가, 아이를 보다가 궁금한 걸 편하게 물어보세요. 앞에서 나눈 이야기도 기억하고 답해요.</p><div class="chips">' +
     ['냉장고에 두부랑 계란이 있는데 뭐 해 먹을까?', '아이 반찬 쉬운 걸로 추천해 줘', '이번 주 일정 정리해 줘'].map(function (t) { return '<button data-a="sample" data-id="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
@@ -745,6 +769,15 @@ function awake() {
   else if (!want && wake && wake.release) wake.release();
 }
 
+/** 살 것은 쉼표나 줄바꿈으로 여러 개를 한 번에 적습니다. */
+function addList() {
+  var k = S.list, l = (k === '살 것' ? S.ldraft.split(/[,\n]+/) : [S.ldraft]).map(function (x) { return x.trim(); }).filter(Boolean); if (!l.length) return;
+  var back = S.ldraft, items = l.map(function (x) { return { id: uid(), kind: k, title: x }; });
+  S.ldraft = ''; var t = app.querySelector('.send textarea'); t.value = ''; grow();
+  D.lists = (D.lists || []).concat(items.map(function (x) { return { id: x.id, list: k, text: x.title, note: '', done: false, by: me }; })); refresh();
+  write('add', { items: items }).catch(function () { S.ldraft = back; var t = app.querySelector('[data-f=list] textarea'); if (t && !t.value) t.value = back; });
+}
+
 /* ── 누르기와 입력 ── */
 var ACT = {
   enter: function (m) { enter(m); }, push: pushOn, ptest: pushTest, tip: function () { store('dul-tip', '1'); refresh(); },
@@ -768,6 +801,21 @@ var ACT = {
   new: function () { S.heard = ''; openForm([{ date: S.sel }]); },
   plan: function (id) { var t = D.talks.filter(function (x) { return x.id === id; })[0]; S.heard = ''; openForm([{ title: t.text.replace(/\s+/g, ' ').slice(0, 100), who: '같이' }]); },
   soften: soften,
+  lpick: function (k) { S.list = k; draw(); }, lgo: function (k) { S.list = k; go('list'); },
+  lcheck: function (id) {
+    var x = D.lists.filter(function (y) { return y.id === id; })[0]; if (!x) return;
+    x.done = !x.done; x.doneBy = x.done ? me : ''; x.doneAt = x.done ? '9999' : ''; refresh(); write('listSet', { id: id, done: x.done }).catch(function () {});
+  },
+  ledit: function (id) { var x = D.lists.filter(function (y) { return y.id === id; })[0]; if (x) { S.heard = ''; openForm([{ id: id, kind: x.list, title: x.text, note: x.note }], id); } },
+  thanks: function (id) { var i = find(id); if (!i || i.thanks) return; i.thanks = true; refresh(); write('thanks', { id: id }).then(function () { toast(CALL[ot] + '에게 고마움을 전했어요.'); }, function () {}); },
+  shop: function (n) {
+    var a = CH.list[n]; if (!a || CH.shopping) return; CH.shopping = true; toast('재료를 고르고 있어요.', 0, 15000);
+    server('shop', { text: a.text }).then(function (r) {
+      var have = openList('살 것').map(function (x) { return x.text; }), l = r.items.filter(function (x) { return have.indexOf(x) < 0; });
+      CH.shopping = false; if (!l.length) return toast(r.items.length ? '이미 다 적혀 있어요.' : '담을 재료를 찾지 못했어요.');
+      return write('add', { items: l.map(function (x) { return { id: uid(), kind: '살 것', title: x }; }) }).then(function () { toast('살 것에 ' + l.length + '개 담았어요. 집에 있는 건 체크해서 빼세요.', 0, 5000); }, function () {});
+    }, function (e) { CH.shopping = false; toast(e.message, 1); });
+  },
   type: function () { store('dul-type', '1'); toType(); },
   retry: function () { S.typed = ''; startRec(); },
   stop: finishRec,
@@ -784,7 +832,9 @@ var ACT = {
   save: saveForm,
   del: function () {
     if (!askDel) { askDel = true; return drawForm(); }
-    var id = S.editId; D.items = D.items.filter(function (i) { return i.id !== id; }); go(S.back); toast('지웠어요.');
+    var id = S.editId;
+    if (isList(S.forms[0].kind)) { D.lists = D.lists.filter(function (x) { return x.id !== id; }); go(S.back); toast('지웠어요.'); return write('listSet', { id: id, gone: true }).catch(function () {}); }
+    D.items = D.items.filter(function (i) { return i.id !== id; }); go(S.back); toast('지웠어요.');
     write('status', { id: id, status: '삭제' }).catch(function () {});
   }
 };
@@ -798,6 +848,7 @@ document.body.addEventListener('input', function (e) {
     // 제목이 바뀌면 AI가 만든 문장은 더 이상 맞지 않으므로 비웁니다. 직접 고친 문장은 그대로 둡니다.
     if (t.dataset.n === 'title' && f.polite && f.polite === f.ai) { f.polite = ''; var o = app.querySelector('[data-n=polite][data-k="' + t.dataset.k + '"]'); if (o) o.value = ''; }
   }
+  else if (t.closest('[data-f=list]')) { S.ldraft = t.value; grow(); }
   else if (t.closest('.send')) { S.draft = t.value; grow(); }
 });
 document.body.addEventListener('change', function (e) {
@@ -808,6 +859,7 @@ document.body.addEventListener('change', function (e) {
 });
 document.body.addEventListener('submit', function (e) {
   e.preventDefault(); if (e.target.closest('.askbar')) return sendAsk();
+  if (e.target.dataset.f === 'list') return addList();
   var x = S.draft.trim(); if (!x) return;
   var id = uid(); S.draft = ''; app.querySelector('.send textarea').value = ''; grow();
   D.talks.push({ id: id, by: me, text: x, at: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 19).replace('T', ' '), read: false });
@@ -816,6 +868,7 @@ document.body.addEventListener('submit', function (e) {
     S.draft = x; var t = app.querySelector('.send textarea'); if (t && !t.value) t.value = x;
   });
 });
+document.body.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.closest('[data-f=list]')) { e.preventDefault(); addList(); } });
 askBox.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && WIDE) { e.preventDefault(); sendAsk(); } });
 setInterval(sync, SYNC_MS);
 document.addEventListener('visibilitychange', function () { awake(); if (!document.hidden) sync(); });
