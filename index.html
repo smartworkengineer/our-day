@@ -335,7 +335,7 @@ function pushOn() {
 }
 function pushTest() {
   return server('pushTest').then(function (r) {
-    r = r.result;
+    r = r.result; if (r.sent) chime();
     if (r.sent) toast('시험 알림을 보냈어요. 곧 휴대폰에 떠요.');
     else toast('시험 알림을 보내지 못했어요. ' + (r.codes.join(', ') || '등록된 휴대폰 없음') + ' ' + (r.why || ''), 1);
   }, function (e) { toast(e.message, 1); });
@@ -721,6 +721,10 @@ function timersDraw() {
 function timersSave() { store('dul-tm', JSON.stringify(TM)); timersDraw(); awake(); }
 function ring0() { if (!bell) try { bell = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (bell && bell.state === 'suspended') bell.resume(); }
 function beep(f, at, len) { if (!bell) return; var o = bell.createOscillator(), g = bell.createGain(), t = bell.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); g.connect(bell.destination); o.start(t); o.stop(t + len); }
+/** 띠리링: 앱이 열려 있을 때 새 소식이 오면 두 번 울립니다. */
+function chime() { [0, 1.1].forEach(function (at) { beep(1047, at, 0.18); beep(1319, at + 0.13, 0.18); beep(1568, at + 0.26, 0.55); }); }
+/* 브라우저는 화면을 한 번 만진 뒤에야 소리를 허용하므로, 아무 데나 누르면 미리 준비합니다. */
+document.addEventListener('click', function () { if (me) ring0(); }, true);
 function ring(t) {
   var o = document.querySelector('.ring'), name = mins(t.n) + ' 타이머가 끝났어요';
   if (o) o.querySelector('b').textContent += '\n' + name;
@@ -821,7 +825,7 @@ var q = (location.search.match(/[?&]me=([hw])/) || [])[1], saved = q ? (q === 'h
 if (conn && (saved === '남편' || saved === '아내')) enter(saved, (location.search.match(/[?&]go=(\w+)/) || [])[1]); else draw();
 if (CAN) navigator.serviceWorker.addEventListener('message', function (e) {
   var n = (e.data.news || [])[0];
-  if (n && !document.hidden) { toast(n.title + '\n' + n.body, 0, 12000); beep(660, 0, 0.2); beep(880, 0.22, 0.3); if (WIDE && store('dul-read') === '1') speak(n.title + '\n' + n.body); }
+  if (n && !document.hidden) { toast(n.title + '\n' + n.body, 0, 12000); chime(); if (WIDE && store('dul-read') === '1') speak(n.title + '\n' + n.body); }
   if (e.data.go && me && (VIEW[S.scr] || S.scr === 'ask')) go(VIEW[e.data.go] ? e.data.go : 'today');
   if (e.data.sync) sync();
 });
