@@ -23,12 +23,14 @@ self.addEventListener('push', function (e) {
       var last = list[list.length - 1];
       return put('seen', last.at).then(function () {
         // 아이폰은 신호마다 알림을 꼭 띄워야 하므로, 새 소식이 없으면 마지막 것을 조용히 다시 띄웁니다.
-        return fresh.length ? Promise.all(fresh.map(function (n) { return show(n); })) : show(last, true);
+        return (fresh.length ? Promise.all(fresh.map(function (n) { return show(n); })) : show(last, true)).then(function () { return fresh; });
       });
     });
   }).catch(function () {
     return show({ id: 'new', title: '둘의 하루', body: '새 소식이 있어요. 눌러서 확인하세요.', go: 'today' });
-  }).then(function () { return self.clients.matchAll({ type: 'window' }); }).then(function (l) { l.forEach(function (c) { c.postMessage({ sync: 1 }); }); }));
+  }).then(function (fresh) {
+    return self.clients.matchAll({ type: 'window' }).then(function (l) { l.forEach(function (c) { c.postMessage({ sync: 1, news: Array.isArray(fresh) ? fresh : [] }); }); });
+  }));
 });
 self.addEventListener('notificationclick', function (e) {
   var go = (e.notification.data || {}).go || 'today'; e.notification.close();
