@@ -144,7 +144,7 @@ nav em{position:absolute;top:0;left:calc(50% + 6px);min-width:20px;height:20px;b
 .wide{display:flex}
 .wide #app{flex:1;min-width:0;max-width:none;margin:0}
 .wide #app main>*{width:100%;max-width:640px;margin-left:auto;margin-right:auto}
-.wide #side{display:flex;flex-direction:column;width:clamp(360px,42vw,560px);height:100vh;height:100dvh;background:#DFE6EF;padding-top:env(safe-area-inset-top)}
+.wide #side{display:flex;flex-direction:column;width:clamp(330px,44vw,560px);height:100vh;height:100dvh;background:#DFE6EF;padding-top:env(safe-area-inset-top)}
 .wide #side h2{font-size:22px;padding:22px 20px 10px}
 .wide #side .q,.wide #side .a p{font-size:18px}
 .wide #side .askbar{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
@@ -503,7 +503,7 @@ function drawVoice() {
   app.innerHTML = '<main class="voice">' + top(think ? '정리하고 있어요' : wait ? '마이크를 준비하고 있어요' : '듣고 있어요') +
     '<p class="say" id="say">' + (think ? esc(S.typed) : wait ? '마이크 사용을 물어보면 허용을 눌러 주세요.' : '편하게 말하세요.<br>여러 가지를 한꺼번에 말해도 돼요.') + '</p>' +
     '<div class="wave ' + (wait ? '' : 'think') + '" aria-hidden="true">' + bars + '</div>' +
-    (think ? '' : '<div class="sec">' + (wait ? '' : '<button class="btn big sun" data-a="stop">다 말했어요</button>') + '<button class="link" data-a="type">글로 쓰기</button></div>') + '</main>';
+    (think ? '' : '<div class="sec">' + (wait ? '' : '<button class="btn big sun" data-a="stop">다 말했어요</button>' + (me === '아내' ? '<button class="btn big out" style="flex:none;background:none;color:#fff;border-color:#66758F" data-a="toask">등록 말고 AI에게 묻기</button>' : '')) + '<button class="link" data-a="type">글로 쓰기</button></div>') + '</main>';
 }
 function stopMic() {
   run++; if (!rec) return; var r = rec; rec = null; r.done = true;
@@ -515,12 +515,12 @@ function startRec() {
   if (!SR) return noMic();
   var r = rec = { sr: new SR(), kept: '', now: '', done: false, fails: 0 }, sr = r.sr;
   sr.lang = 'ko-KR'; sr.interimResults = true;
-  sr.continuous = !/Android/i.test(navigator.userAgent); // 갤럭시는 한 문장씩 이어 듣는 편이 안정적
+  // 갤럭시는 한 문장씩 이어 듣는 편이 안정적. 태블릿 크롬은 자신을 PC라고 알리므로 터치 여부로도 확인합니다.
+  sr.continuous = !(/Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && !IOS));
   S.voice = 'ask'; draw();
   sr.onstart = function () { if (id === run && S.voice === 'ask') { S.voice = 'listen'; draw(); } };
   sr.onresult = function (e) {
-    var t = ''; for (var k = 0; k < e.results.length; k++) t += e.results[k][0].transcript + ' ';
-    r.now = t.replace(/\s+/g, ' ').trim(); r.fails = 0; store('dul-type', '0');
+    r.now = words(e.results); r.fails = 0; store('dul-type', '0');
     var el = document.getElementById('say'); if (el && id === run) el.textContent = heardText(r);
   };
   sr.onerror = function (e) {
@@ -540,6 +540,16 @@ function startRec() {
     setTimeout(function () { if (id === run && !r.done) try { sr.start(); } catch (x) { r.done = true; } }, 150);
   };
   try { sr.start(); } catch (e) { rec = null; noMic(); }
+}
+/** 갤럭시 크롬은 "두부랑", "두부랑 계란"처럼 앞말을 되풀이해 보내기도 해서, 이어지는 말은 가장 긴 것만 남깁니다. */
+function words(list) {
+  var out = [], bare = function (x) { return x.replace(/\s+/g, ''); };
+  for (var k = 0; k < list.length; k++) {
+    var t = list[k][0].transcript.replace(/\s+/g, ' ').trim(), last = out[out.length - 1]; if (!t) continue;
+    if (last !== undefined && bare(t).indexOf(bare(last)) === 0) out[out.length - 1] = t;
+    else if (last === undefined || bare(last).indexOf(bare(t)) !== 0) out.push(t);
+  }
+  return out.join(' ');
 }
 function heardText(r) { return (r.kept + ' ' + r.now).trim(); }
 function noMic(denied) {
@@ -621,7 +631,7 @@ function soften() {
 }
 
 /* ── 물어보기: 와이프 화면에만 보입니다 ── */
-var WIDE = false, side = document.getElementById('side'), mq = matchMedia('(min-width:760px)');
+var WIDE = false, side = document.getElementById('side'), mq = matchMedia('(min-width:700px)');
 var CH = { list: [], n: -1, busy: false, wait: '', panel: false, loaded: false }, chatEl = document.createElement('section');
 chatEl.className = 'chat';
 chatEl.innerHTML = '<div class="tools"></div><div class="tms"></div><div class="log" aria-live="polite"></div><form class="askbar"><textarea aria-label="물어볼 내용" placeholder="무엇이든 물어보세요" maxlength="3000" rows="1"></textarea><button type="button" class="out" data-a="dict" aria-label="말로 묻기">' + ic(I.mic) + '</button><button type="submit" class="dark" aria-label="묻기">' + ic(I.up) + '</button></form>';
@@ -692,7 +702,7 @@ function dict() {
   var d = dic = { sr: new SR(), off: false }, btn = chatEl.querySelector('[data-a=dict]');
   d.sr.lang = 'ko-KR'; d.sr.interimResults = true; d.sr.continuous = false; btn.classList.add('on'); askBox.value = ''; askBox.placeholder = '듣고 있어요';
   var end = function () { btn.classList.remove('on'); askBox.placeholder = '무엇이든 물어보세요'; if (dic === d) dic = null; };
-  d.sr.onresult = function (e) { if (d.off) return; var t = ''; for (var k = 0; k < e.results.length; k++) t += e.results[k][0].transcript; askBox.value = t.trim(); askGrow(); };
+  d.sr.onresult = function (e) { if (d.off) return; askBox.value = words(e.results); askGrow(); };
   d.sr.onerror = function (e) { if (d.off || e.error === 'aborted' || e.error === 'no-speech') return; d.off = true; end(); askBox.focus(); toast('이 기기에서는 바로 들을 수 없어요. 키보드의 마이크를 눌러 말해 주세요.', 1); };
   d.sr.onend = function () { end(); if (!d.off) { d.off = true; sendAsk(); } };
   try { d.sr.start(); } catch (e) { d.off = true; end(); }
@@ -757,6 +767,11 @@ var ACT = {
   type: function () { store('dul-type', '1'); toType(); },
   retry: function () { S.typed = ''; startRec(); },
   stop: finishRec,
+  toask: function () {
+    var t = rec ? heardText(rec) : ''; stopMic();
+    if (!t) { go(S.back); return toast('아직 들은 말이 없어요. 다시 말해 주세요.'); }
+    go('ask'); if (CH.busy) { askBox.value = t; return askGrow(); } askBox.value = t; sendAsk();
+  },
   typed: function () { var t = S.typed.trim(); if (!t) return focusType(); stopMic(); S.voice = 'think'; draw(); understand({ text: t }, run); },
   blank: function () { stopMic(); S.heard = ''; openForm([{ date: D.today }]); },
   cancel: function () { stopMic(); S.heard = ''; go(S.back); },
