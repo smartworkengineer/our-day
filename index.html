@@ -265,6 +265,57 @@ function view() {
   if (ready) return VIEW[S.scr]();
   return '<p class="sub">' + (offline ? '아직 불러오지 못했어요. 오른쪽 위를 눌러 다시 시도해 주세요.' : '불러오는 중이에요.') + '</p>';
 }
+/* ── 휴대폰 알림 ── */
+var CAN = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+var ALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+var pushKey = '', pushSub = null, swReg = null;
+/** 화면을 열 때마다: 이미 켜져 있으면 등록을 확인하고, 아니면 버튼을 누를 때 바로 켜지게 준비합니다. */
+function pushReady() {
+  if (!CAN) return;
+  var home = location.origin + location.pathname + '?me=' + (me === '남편' ? 'h' : 'w') + '#' + conn, who = me;
+  caches.open('dul').then(function (c) { return c.put('cfg', new Response(JSON.stringify({ api: apiUrl(), me: who, home: home }))); }).catch(function () {});
+  navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function (g) { swReg = g; return g.pushManager.getSubscription(); }).then(function (s) {
+    if (s && Notification.permission === 'granted') return pushSave(s);
+    return server('pushKey').then(function (r) { pushKey = r.key; refresh(); });
+  }).catch(function () {});
+}
+function pushSave(s) {
+  var mark = me + s.endpoint;
+  if (store('dul-push') === mark) { pushSub = s; refresh(); return; }
+  return server('pushOn', { endpoint: s.endpoint }).then(function () { pushSub = s; store('dul-push', mark); refresh(); });
+}
+function keyBytes(k) { return Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
+function pushOn() {
+  if (!swReg || !pushKey) return toast('알림을 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.');
+  var opt = { userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) };
+  Notification.requestPermission().then(function (p) {
+    if (p !== 'granted') { refresh(); return toast('알림이 허용되지 않았어요. 휴대폰 설정에서 켤 수 있어요.', 1); }
+    toast('알림을 켜고 있어요.');
+    return swReg.pushManager.subscribe(opt).catch(function () {
+      return swReg.pushManager.getSubscription().then(function (s) { return s && s.unsubscribe(); }).then(function () { return swReg.pushManager.subscribe(opt); });
+    }).then(pushSave).then(pushTest);
+  }).catch(function (e) { toast('알림을 켜지 못했어요. ' + (e && e.message || ''), 1); });
+}
+function pushTest() {
+  return server('pushTest').then(function (r) {
+    r = r.result;
+    if (r.sent) toast('시험 알림을 보냈어요. 곧 휴대폰에 떠요.');
+    else toast('시험 알림을 보내지 못했어요. ' + (r.codes.join(', ') || '등록된 휴대폰 없음') + ' ' + (r.why || ''), 1);
+  }, function (e) { toast(e.message, 1); });
+}
+function pushTip() {
+  if (store('dul-tip') === '1' || KAKAO) return '';
+  var later = '<button class="btn out" data-a="tip">닫기</button>';
+  if (CAN && pushKey && !pushSub && Notification.permission === 'default') return '<div class="req"><p>알림을 켜면 ' + (ot === '남편' ? '남편이' : '와이프가') + ' 새로 등록하거나 이야기를 남길 때 바로 알려 드려요.</p><div class="btns"><button class="btn sun" data-a="push">알림 켜기</button>' + later + '</div></div>';
+  if (IOS && !ALONE) return '<div class="req"><p>아이폰은 홈 화면에 추가한 아이콘으로 열어야 알림을 켤 수 있어요.</p>' + later + '</div>';
+  return '';
+}
+function pushLine() {
+  if (!CAN) return '';
+  if (pushSub) return '<button class="link sub" data-a="ptest">알림 켜짐, 시험해 보기</button>';
+  if (Notification.permission === 'denied') return '<p class="sub" style="text-align:center">알림이 막혀 있어요. 휴대폰 설정에서 이 앱의 알림을 허용해 주세요.</p>';
+  return pushKey ? '<button class="link sub" data-a="push">알림 켜기</button>' : '';
+}
 function vToday() {
   var t = D.today, tm = plus(t, 1), mineAll = D.items.filter(function (i) { return i.who === me || i.who === '같이'; });
   var asks = D.items.filter(function (i) { return i.kind === '부탁' && i.who === me && i.status === '답 기다림'; }).sort(order);
@@ -273,7 +324,7 @@ function vToday() {
   var free = mineAll.filter(function (i) { return !i.date && i.status !== '완료' && i.status !== '답 기다림'; });
   var theirs = D.items.filter(function (i) { return i.who === ot && i.date === t; }).sort(order);
   var next = D.items.filter(function (i) { return i.date === tm && i.status !== '완료'; }).sort(order);
-  var left = mine.filter(function (i) { return i.status !== '완료'; }).length, h = '';
+  var left = mine.filter(function (i) { return i.status !== '완료'; }).length, h = pushTip();
   if (asks.length) h += sec('답을 기다리는 부탁', '', asks.map(function (i) {
     return '<div class="ask"><div><strong>' + esc(i.title) + '</strong><p style="margin:4px 0 6px">' + esc(polite(i)) + '</p><span class="sub">' + esc([dayName(i.date) + (i.time ? ' ' + i.time : ''), i.note].filter(Boolean).join(', ')) + '</span></div>' + askBtns(i) + '</div>';
   }).join(''));
@@ -282,7 +333,7 @@ function vToday() {
   if (free.length) h += sec('날짜 없는 일', free.length + '개', rows(free));
   h += sec(ot + '의 오늘', '', theirs.length ? theirs.map(tint).join('') : '<p class="sub">등록된 일이 없어요.</p>');
   h += sec('내일 준비', '', next.length ? next.map(tint).join('') : '<p class="sub">내일은 비어 있어요.</p>');
-  h += '<button class="link sub" data-a="who">' + NAME[me] + (me === '남편' ? '으로' : '로') + ' 보는 중, 바꾸기</button>';
+  h += pushLine() + '<button class="link sub" data-a="who">' + NAME[me] + (me === '남편' ? '으로' : '로') + ' 보는 중, 바꾸기</button>';
   return h;
 }
 function vCal() {
@@ -363,7 +414,7 @@ function share() {
 }
 /** 아이폰은 홈 화면 앱과 Safari의 저장 공간이 달라서, 주소 자체에 연결과 사람을 남겨 둡니다. */
 function keepUrl() { try { history.replaceState(null, '', location.pathname + (me ? '?me=' + (me === '남편' ? 'h' : 'w') : '') + '#' + conn); } catch (e) {} }
-function enter(m) { setMe(m); store('dul-me', m); keepUrl(); go('today'); sync(); }
+function enter(m, scr) { setMe(m); pushSub = null; store('dul-me', m); keepUrl(); go(VIEW[scr] ? scr : 'today'); sync(); pushReady(); }
 function draw() {
   if (!conn) return drawConn();
   if (!me) return drawWho();
@@ -528,7 +579,8 @@ function soften() {
 
 /* ── 누르기와 입력 ── */
 var ACT = {
-  enter: enter, connect: connect, share: share, who: function () { setMe(''); store('dul-me', ''); keepUrl(); draw(); },
+  enter: function (m) { enter(m); }, push: pushOn, ptest: pushTest, tip: function () { store('dul-tip', '1'); refresh(); },
+  connect: connect, share: share, who: function () { setMe(''); store('dul-me', ''); keepUrl(); draw(); },
   go: go, voice: openVoice, sync: function () { sync(true); },
   check: function (id) { var i = find(id); if (i) setStatus(id, i.status === '완료' ? (i.kind === '부탁' ? '할게요' : '남음') : '완료'); },
   accept: function (id) { setStatus(id, '할게요'); toast(ot + '에게 "할게요"라고 보여요.'); },
@@ -587,7 +639,11 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 if (!IOS) { var mf = document.createElement('link'); mf.rel = 'manifest'; mf.href = 'manifest.webmanifest'; document.head.appendChild(mf); }
 if (conn) { store('dul-conn', conn); }
 var q = (location.search.match(/[?&]me=([hw])/) || [])[1], saved = q ? (q === 'h' ? '남편' : '아내') : store('dul-me');
-if (conn && (saved === '남편' || saved === '아내')) enter(saved); else draw();
+if (conn && (saved === '남편' || saved === '아내')) enter(saved, (location.search.match(/[?&]go=(\w+)/) || [])[1]); else draw();
+if (CAN) navigator.serviceWorker.addEventListener('message', function (e) {
+  if (e.data.go && me && VIEW[S.scr]) go(VIEW[e.data.go] ? e.data.go : 'today');
+  if (e.data.sync) sync();
+});
 })();
 </script>
 </body>
