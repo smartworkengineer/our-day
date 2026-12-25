@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>둘의 하루</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#EDF1F6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="둘의 하루">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#17233B;--sub:#4F5D75;--bg:#EDF1F6;--line:#E3E8EF;--sun:#FFC933;--edge:#A9B5C7}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 'IBM Plex Sans KR',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #5B8DEF;outline-offset:2px}
+h1,h2,p{margin:0}
+#app{height:100vh;height:100dvh;padding-top:env(safe-area-inset-top);max-width:480px;margin:0 auto;display:flex;flex-direction:column;position:relative;overflow:hidden}
+header{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 20px 10px}
+h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:16px;font-weight:600}
+.sync{flex:none;height:44px;padding:0 14px;border-radius:22px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+.sync.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 20px 56px;display:flex;flex-direction:column;gap:22px}
+main>*{flex:none}
+.sec{display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+.sub{font-size:14px;color:var(--sub)}
+.card{background:#fff;border-radius:20px;padding:4px 16px}
+.row{display:flex;align-items:center;gap:6px;min-height:60px}
+.row+.row{border-top:1px solid var(--line)}
+.chk{flex:none;width:44px;height:44px;margin-left:-10px;display:grid;place-items:center}
+.chk span{width:24px;height:24px;border-radius:8px;border:2px solid var(--c);display:grid;place-items:center;background:#fff}
+.chk.on span{background:var(--c)}
+.body{flex:1;min-width:0;text-align:left;padding:8px 0;display:flex;align-items:center;gap:12px;min-height:44px}
+.body>span:first-child{flex:1;min-width:0}
+.body b{display:block;font-weight:500}
+.body small{display:block;font-size:13px;color:var(--sub)}
+.body .t{flex:none;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.done b{text-decoration:line-through;color:var(--sub)}
+.none{color:var(--sub);padding:16px 0}
+.btns{display:flex;gap:8px}
+.btn{flex:1;min-height:46px;border-radius:14px;padding:0 14px;font-weight:600}
+.sun{background:var(--sun);color:var(--ink)}
+.dark{background:var(--ink);color:#fff}
+.out{background:#fff;border:1px solid var(--edge)}
+.big{min-height:58px;border-radius:20px;font-size:18px;font-weight:700}
+.ask{background:var(--ink);color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.ask strong{display:block;font-size:19px;font-weight:600}
+.ask .sub{color:#C6D0E0}
+.ask .out{background:none;color:#fff;border-color:#66758F}
+.month{display:flex;align-items:center;justify-content:space-between}
+.month button{width:44px;height:44px;border-radius:14px;background:#fff;display:grid;place-items:center}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:44px;border-radius:14px;background:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg i{width:14px;height:6px;border-radius:3px}
+.grid{background:#fff;border-radius:20px;padding:12px 8px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.grid .w{text-align:center;font-size:13px;color:var(--sub);padding-bottom:4px}
+.day{height:56px;padding:6px 6px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:15px;font-weight:500;line-height:20px}
+.day i{width:100%;height:5px;border-radius:3px;flex:none}
+.day.today{background:var(--bg);font-weight:700}
+.day.sel{background:#FFE28A;font-weight:700}
+.sun7{color:#B3261E}
+.tint{border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:50px}
+.tint .t{width:48px;font-weight:600;font-variant-numeric:tabular-nums}
+.tint .m{flex:1;min-width:0;font-weight:500}
+.tint small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
+.tint.done .m{text-decoration:line-through}
+.tag{flex:none;font-size:13px;font-weight:600;padding:4px 10px;border-radius:10px}
+.req{background:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.req .h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;text-align:left;width:100%}
+.req b{font-size:17px;font-weight:600;display:block}
+.talk{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.talk.me{align-items:flex-end}
+.talk p{max-width:82%;border-radius:18px;padding:12px 16px;white-space:pre-wrap}
+.send{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 20px 52px}
+.send textarea{flex:1;min-width:0;height:48px;resize:none;border:1px solid var(--edge);border-radius:16px;padding:11px 16px;background:#fff}
+.send button{flex:none;height:48px;padding:0 18px;border-radius:16px}
+nav{flex:none;height:calc(88px + env(safe-area-inset-bottom));padding:0 8px calc(12px + env(safe-area-inset-bottom));background:#fff;display:grid;grid-template-columns:1fr 1fr 88px 1fr 1fr;align-items:center}
+nav button{position:relative;height:56px;color:#5A6880;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button[aria-current]{color:var(--ink)}
+nav .mic{justify-self:center;width:76px;height:76px;margin-top:-40px;border:6px solid var(--bg);border-radius:50%;background:var(--sun);color:var(--ink)}
+nav em{position:absolute;top:0;left:calc(50% + 6px);min-width:20px;height:20px;border-radius:10px;background:#B3261E;color:#fff;font:600 12px/20px sans-serif;text-align:center;padding:0 5px}
+.voice{flex:1;min-height:0;overflow-y:auto;background:var(--ink);color:#fff;padding:22px 24px 28px;display:flex;flex-direction:column;gap:18px}
+.voice h1{font-size:18px;color:var(--sun);letter-spacing:0}
+.voice .say{font-size:27px;line-height:1.45;font-weight:600;letter-spacing:-.02em}
+.voice .sub{color:#C6D0E0;font-size:15px}
+.voice textarea{width:100%;height:190px;border:0;border-radius:18px;padding:16px;font-size:18px;color:var(--ink);background:#fff;resize:none}
+.who{justify-content:center;gap:14px;padding:24px}
+.who h1{margin-bottom:10px}
+.who .link{min-height:44px;font-size:16px}
+.who input{width:100%;height:56px;border:1px solid var(--edge);border-radius:16px;padding:0 16px;background:#fff}
+.who .btn{flex:none;min-height:58px;font-size:18px}
+.who button{min-height:108px;border-radius:24px;font-size:22px;font-weight:700}
+.link{min-height:44px;padding:0 10px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.wave{margin:auto 0;height:110px;display:flex;align-items:center;justify-content:center;gap:7px}
+.wave i{width:7px;height:100px;border-radius:4px;background:var(--sun);transform:scaleY(.08)}
+.wave.think i{animation:think 1s ease-in-out infinite alternate}
+@keyframes think{from{transform:scaleY(.1)}to{transform:scaleY(.6)}}
+.form{background:#fff;border-radius:20px;padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.form label{display:block;font-size:13px;color:var(--sub);min-width:0}
+.form .full{grid-column:1/-1}
+.form input,.form select,.form textarea{display:block;width:100%;min-width:0;height:48px;margin-top:4px;border:1px solid transparent;border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px;font-weight:600;color:var(--ink);-webkit-appearance:none;appearance:none;text-align:left}
+.form textarea{height:110px;padding:12px;resize:vertical;font-weight:500}
+.form .need{border-color:#C98A00;background:#FFF7E0}
+.tip{background:#FFF0C2;color:#5C3F00;border-radius:12px;padding:10px 12px;font-size:14px}
+.foot{flex:none;display:flex;gap:8px;padding:10px 20px calc(22px + env(safe-area-inset-bottom))}
+.toast{position:absolute;left:20px;right:20px;top:calc(14px + env(safe-area-inset-top));background:var(--ink);color:#fff;border-radius:16px;padding:14px 18px;font-weight:500;z-index:5;box-shadow:0 0 0 2px #fff}
+.toast.err{background:#8C1D18}
+@media (prefers-reduced-motion:reduce){.sync.busy svg,.wave.think i{animation:none}.wave.think i{transform:scaleY(.4)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+'use strict';
+var SYNC_MS = 10000;
+/* 시트 연결 주소는 이 코드에 적지 않습니다 (저장소가 공개라서). 공유 주소의 # 뒤와 각자 휴대폰에만 남습니다. */
+var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var KAKAO = /KAKAOTALK/i.test(navigator.userAgent);
+var ready = false, D = null;
+try { D = JSON.parse(store('dul-state')); } catch (e) {}
+if (D && D.items && D.talks) ready = true;
+else D = { items: [], talks: [], rev: '', today: '' };
+D.today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+D.rev = '';
+var conn = okConn(location.hash.slice(1)) || okConn(store('dul-conn')) || '';
+function okConn(s) { return /^([\w.-]+~)?[\w-]{20,200}$/.test(s || '') ? s : ''; }
+/** 붙여넣은 /exec 주소에서 필요한 부분만 꺼냅니다. */
+function readUrl(s) {
+  var m = String(s).trim().match(/^https:\/\/script\.google\.com\/(?:a\/(?:macros\/)?([\w.-]+)\/)?(?:macros\/)?s\/([\w-]{20,200})\/exec/);
+  return m ? (m[1] ? m[1] + '~' : '') + m[2] : '';
+}
+function apiUrl() { var x = conn.split('~'); return 'https://script.google.com/' + (x[1] ? 'a/macros/' + x[0] : 'macros') + '/s/' + (x[1] || x[0]) + '/exec'; }
+var C = {
+  '남편': { c: '#1F4FB0', t: '#DCE7FB', b: '#5B8DEF' },
+  '아내': { c: '#A33C07', t: '#FFE3D1', b: '#E8702A' },
+  '같이': { c: '#17233B', t: '#D5DCE7', b: '#17233B' }
+};
+var ST = {
+  '답 기다림': ['#FFF0C2', '#6B4A00'], '할게요': ['#DCE7FB', '#1F4FB0'], '날짜 바꿈': ['#FFE3D1', '#A33C07'],
+  '남음': ['#E3E8EF', '#3E4B62'], '완료': ['#E3E8EF', '#3E4B62']
+};
+var W = ['일', '월', '화', '수', '목', '금', '토'];
+var CALL = { '남편': '남편분', '아내': '와이프분' };
+function polite(i) { return i.polite || CALL[i.from] + '이 정중하게 부탁하셨어요.'; }
+var me = '', ot = '';
+function setMe(m) { me = m; ot = m === '남편' ? '아내' : '남편'; }
+var S = { scr: 'today', back: 'today', sel: D.today, mon: D.today.slice(0, 7), filter: '전체', box: 'in', draft: '',
+          forms: [], editId: null, heard: '', voice: 'listen', msg: '', typed: '', saving: false };
+var pending = 0, epoch = 0, syncing = false, lastSync = new Date(), offline = false, toastTimer, askDel = false;
+var app = document.getElementById('app');
+
+/* ── 도구 ── */
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function dt(s) { return new Date(s + 'T00:00:00Z'); }
+function plus(s, n) { return new Date(dt(s).getTime() + n * 864e5).toISOString().slice(0, 10); }
+function dayName(s) {
+  if (!s) return '날짜 없음';
+  if (s === D.today) return '오늘';
+  if (s === plus(D.today, 1)) return '내일';
+  if (s === plus(D.today, -1)) return '어제';
+  return long(s);
+}
+function long(s) { var d = dt(s); return (s.slice(0, 4) !== D.today.slice(0, 4) ? d.getUTCFullYear() + '년 ' : '') + (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + W[d.getUTCDay()] + '요일'; }
+function uid() { var s = ''; while (s.length < 16) s += Math.random().toString(36).slice(2); return s.slice(0, 16); }
+function order(a, b) { return (a.date || '9').localeCompare(b.date || '9') || (a.time || '99').localeCompare(b.time || '99'); }
+function find(id) { return D.items.filter(function (i) { return i.id === id; })[0]; }
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function ic(d, w) { return '<svg aria-hidden="true" width="' + (w || 24) + '" height="' + (w || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; }
+var I = {
+  today: '<path d="M4 6l1.5 1.5L8 5M4 12.5L5.5 14 8 11.5M4 19l1.5 1.5L8 18M12 6.500h8M12 13h8M12 19.500h8"/>',
+  cal: '<rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',
+  req: '<path d="M21 4L10 15M21 4l-7 17-4-6-6-4z"/>', talk: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5"/>',
+  chk: '<path stroke="#fff" stroke-width="4" d="M5 12l5 5L20 7"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>'
+};
+
+/* ── 서버와 주고받기 ── */
+function server(action, p) {
+  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 40000);
+  // text/plain으로 보내야 앱스 스크립트가 다른 주소의 요청을 받아 줍니다.
+  return fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ me: me || '남편', action: action, p: p || {} }), signal: ctl.signal })
+    .then(function (r) { return r.text(); }, function () { throw new Error('연결하지 못했어요. 인터넷을 확인해 주세요.'); })
+    .then(function (s) {
+      clearTimeout(t); var r;
+      try { r = JSON.parse(s); } catch (e) { throw new Error('시트 서버의 답을 읽지 못했어요.'); }
+      if (!r.ok) throw new Error(r.error); return r;
+    }, function (e) { clearTimeout(t); throw e; });
+}
+function took(state) {
+  lastSync = new Date(); offline = false;
+  if (!state) return false;
+  var old = D.today; D = state; ready = true;
+  if (S.sel === old && old !== D.today) { S.sel = D.today; S.mon = D.today.slice(0, 7); }
+  store('dul-state', JSON.stringify(D)); return true;
+}
+function sync(byHand) {
+  if (!me || !conn || syncing || pending || (document.hidden && !byHand)) return;
+  var at = epoch; syncing = true; if (byHand || !ready) head();
+  server('sync', { rev: D.rev }).then(function (r) {
+    syncing = false;
+    if (at !== epoch) return head();
+    var first = !ready; took(r.state) || first ? refresh() : head();
+    if (S.scr === 'talk') markRead();
+    if (byHand) toast('최신 상태예요.');
+  }, function (e) { syncing = false; offline = true; head(); if (!ready) refresh(); if (byHand || !ready) toast(e.message, 1); });
+}
+/** 화면을 먼저 바꾸고 서버에 저장합니다. 실패하면 서버 상태로 되돌립니다. */
+function write(action, p) {
+  pending++; epoch++;
+  return server(action, p).then(function (r) {
+    pending--; if (!pending) { took(r.state); refresh(); }
+    return r;
+  }, function (e) {
+    pending--; toast(e.message, 1);
+    if (!pending) { D.rev = ''; setTimeout(sync, 300); }
+    throw e;
+  });
+}
+function markRead() {
+  if (pending || !D.talks.some(function (t) { return t.by !== me && !t.read; })) return;
+  D.talks.forEach(function (t) { if (t.by !== me) t.read = true; });
+  write('read').catch(function () {});
+}
+function setStatus(id, status, date) {
+  var i = find(id); if (!i) return;
+  i.status = status; if (date) i.date = date;
+  refresh();
+  write('status', { id: id, status: status, date: date || '' }).catch(function () {});
+}
+function toast(t, err) {
+  var o = app.querySelector('.toast'); if (o) o.remove();
+  var d = document.createElement('div'); d.className = 'toast' + (err ? ' err' : ''); d.setAttribute('role', 'status'); d.textContent = t;
+  app.appendChild(d); clearTimeout(toastTimer); toastTimer = setTimeout(function () { d.remove(); }, err ? 6000 : 3000);
+}
+
+/* ── 화면 조각 ── */
+function row(i, showDate) {
+  var done = i.status === '완료';
+  var meta = [i.from ? i.from + '의 부탁' : i.kind, i.who === '같이' ? '같이' : '', showDate ? dayName(i.date) : '', i.note].filter(Boolean).join(', ');
+  return '<div class="row ' + (done ? 'done' : '') + '" style="--c:' + C[i.who].c + '"><button class="chk ' + (done ? 'on' : '') + '" data-a="check" data-id="' + esc(i.id) + '" aria-label="' + esc(i.title) + (done ? ' 완료 취소' : ' 완료') + '"><span>' + ic(I.chk, 14) + '</span></button>' +
+    '<button class="body" data-a="edit" data-id="' + esc(i.id) + '"><span><b>' + esc(i.title) + '</b><small>' + esc(meta) + '</small></span><span class="t">' + i.time + '</span></button></div>';
+}
+function tint(i) {
+  var c = C[i.who], done = i.status === '완료';
+  return '<button class="tint ' + (done ? 'done' : '') + '" style="background:' + c.t + '" data-a="edit" data-id="' + esc(i.id) + '"><span class="t" style="color:' + c.c + '">' + (i.time || '종일') + '</span><span class="m">' + esc(i.title) + (i.note ? '<small>' + esc(i.note) + '</small>' : '') + '</span><span style="font-size:14px;font-weight:500;color:' + c.c + '">' + (done ? '완료' : i.who) + '</span></button>';
+}
+function sec(title, right, html) { return '<section class="sec"><div class="top"><h2>' + title + '</h2><span class="sub">' + right + '</span></div>' + html + '</section>'; }
+function rows(l, d) { return '<div class="card">' + l.map(function (i) { return row(i, d); }).join('') + '</div>'; }
+function askBtns(i) { return '<div class="btns"><button class="btn sun" data-a="accept" data-id="' + esc(i.id) + '">할게요</button><button class="btn out" data-a="later" data-id="' + esc(i.id) + '">' + (i.date ? '다음 날로' : '내일로') + '</button></div>'; }
+
+function view() {
+  if (ready) return VIEW[S.scr]();
+  return '<p class="sub">' + (offline ? '아직 불러오지 못했어요. 오른쪽 위를 눌러 다시 시도해 주세요.' : '불러오는 중이에요.') + '</p>';
+}
+function vToday() {
+  var t = D.today, tm = plus(t, 1), mineAll = D.items.filter(function (i) { return i.who === me || i.who === '같이'; });
+  var asks = D.items.filter(function (i) { return i.kind === '부탁' && i.who === me && i.status === '답 기다림'; }).sort(order);
+  var mine = mineAll.filter(function (i) { return i.date === t && i.status !== '답 기다림'; }).sort(order);
+  var late = mineAll.filter(function (i) { return i.date && i.date < t && i.kind !== '일정' && i.status !== '완료' && i.status !== '답 기다림'; }).sort(order);
+  var free = mineAll.filter(function (i) { return !i.date && i.status !== '완료' && i.status !== '답 기다림'; });
+  var theirs = D.items.filter(function (i) { return i.who === ot && i.date === t; }).sort(order);
+  var next = D.items.filter(function (i) { return i.date === tm && i.status !== '완료'; }).sort(order);
+  var left = mine.filter(function (i) { return i.status !== '완료'; }).length, h = '';
+  if (asks.length) h += sec('답을 기다리는 부탁', '', asks.map(function (i) {
+    return '<div class="ask"><div><strong>' + esc(i.title) + '</strong><p style="margin:4px 0 6px">' + esc(polite(i)) + '</p><span class="sub">' + esc([dayName(i.date) + (i.time ? ' ' + i.time : ''), i.note].filter(Boolean).join(', ')) + '</span></div>' + askBtns(i) + '</div>';
+  }).join(''));
+  h += sec('오늘 내가 할 일', mine.length ? (left ? left + '개 남음' : '모두 끝') : '', mine.length ? rows(mine) : '<div class="card"><p class="none">오늘은 맡은 일이 없어요.</p></div>');
+  if (late.length) h += sec('밀린 일', late.length + '개', rows(late, 1));
+  if (free.length) h += sec('날짜 없는 일', free.length + '개', rows(free));
+  h += sec(ot + '의 오늘', '', theirs.length ? theirs.map(tint).join('') : '<p class="sub">등록된 일이 없어요.</p>');
+  h += sec('내일 준비', '', next.length ? next.map(tint).join('') : '<p class="sub">내일은 비어 있어요.</p>');
+  h += '<button class="link sub" data-a="who">' + NAME[me] + (me === '남편' ? '으로' : '로') + ' 보는 중, 바꾸기</button>';
+  return h;
+}
+function vCal() {
+  var show = function (i) { return S.filter === '전체' || i.who === S.filter; }, by = {};
+  D.items.forEach(function (i) { if (i.date && show(i)) (by[i.date] = by[i.date] || []).push(i); });
+  var first = S.mon + '-01', off = dt(first).getUTCDay(), y = +S.mon.slice(0, 4), m = +S.mon.slice(5), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), g = '';
+  W.forEach(function (w) { g += '<div class="w">' + w + '</div>'; });
+  for (var k = 0; k < off; k++) g += '<span></span>';
+  for (var d = 1; d <= n; d++) {
+    var s = S.mon + '-' + ('0' + d).slice(-2), l = (by[s] || []).sort(order);
+    g += '<button class="day' + (s === D.today ? ' today' : '') + (s === S.sel ? ' sel' : '') + ((off + d - 1) % 7 === 0 ? ' sun7' : '') + '" data-a="day" data-id="' + s + '" aria-label="' + m + '월 ' + d + '일, ' + l.length + '건">' + d +
+      l.slice(0, 3).map(function (i) { return '<i style="background:' + C[i.who].b + '"></i>'; }).join('') + '</button>';
+  }
+  var list = (by[S.sel] || []).sort(order);
+  return '<div class="month"><button data-a="mon" data-id="-1" aria-label="이전 달">' + ic(I.l) + '</button><b style="font-size:18px">' + y + '년 ' + m + '월</b><button data-a="mon" data-id="1" aria-label="다음 달">' + ic(I.r) + '</button></div>' +
+    '<div class="seg" role="group" aria-label="담당별로 보기">' + ['전체', '남편', '아내', '같이'].map(function (f) {
+      return '<button data-a="filter" data-id="' + f + '" aria-pressed="' + (S.filter === f) + '">' + (C[f] ? '<i style="background:' + (f === '같이' && S.filter === f ? '#fff' : C[f].b) + '"></i>' : '') + f + '</button>';
+    }).join('') + '</div><div class="grid">' + g + '</div>' +
+    sec(long(S.sel), '<button class="link" data-a="new">추가</button>', list.length ? list.map(tint).join('') : '<p class="sub">등록된 일이 없어요.</p>');
+}
+function vReq() {
+  var inn = S.box === 'in', l = D.items.filter(function (i) { return i.kind === '부탁' && (inn ? i.who : i.from) === me; })
+    .sort(function (a, b) { var x = a.status === '완료', y = b.status === '완료'; return x - y || (x ? -order(a, b) : order(a, b)); }).slice(0, 60);
+  return '<div class="seg" role="group" aria-label="부탁 구분"><button data-a="box" data-id="in" aria-pressed="' + inn + '">받은 부탁</button><button data-a="box" data-id="out" aria-pressed="' + !inn + '">보낸 부탁</button></div>' +
+    '<div class="sec">' + (l.map(function (i) {
+      var s = ST[i.status] || ST['남음'], end = i.status === '완료';
+      return '<article class="req"><button class="h ' + (end ? 'done' : '') + '" data-a="edit" data-id="' + esc(i.id) + '"><span><b>' + esc(i.title) + '</b><span class="sub">' + esc([dayName(i.date) + (i.time ? ' ' + i.time : ''), i.note].filter(Boolean).join(', ')) + '</span>' + (end ? '' : '<span style="display:block;margin-top:6px;font-size:15px">' + esc(polite(i)) + '</span>') + '</span><span class="tag" style="background:' + s[0] + ';color:' + s[1] + '">' + esc(i.status) + '</span></button>' +
+        (!inn || end ? '' : i.status === '답 기다림' ? askBtns(i) : '<button class="btn dark" data-a="check" data-id="' + esc(i.id) + '">다 했어요</button>') + '</article>';
+    }).join('') || '<p class="sub">' + (inn ? '받은 부탁이 없어요.' : '보낸 부탁이 없어요. 마이크를 누르고 "~해 줘"라고 말해 보세요.') + '</p>') + '</div>';
+}
+function vTalk() {
+  return D.talks.map(function (t) {
+    var mine = t.by === me, day = t.at.slice(0, 10);
+    return '<div class="talk ' + (mine ? 'me' : '') + '"><span class="sub">' + t.by + ', ' + dayName(day) + ' ' + t.at.slice(11, 16) + (mine && t.read ? ', 읽음' : '') + '</span><p style="background:' + C[t.by].t + '">' + esc(t.text) + '</p>' +
+      '<button class="link sub" data-a="plan" data-id="' + esc(t.id) + '">일정으로 만들기</button></div>';
+  }).join('') || '<p class="sub">할 일은 아니지만 하고 싶은 말을 남겨 보세요.</p>';
+}
+function head() {
+  var b = app.querySelector('.sync'); if (!b) return;
+  b.className = 'sync' + (syncing ? ' busy' : '');
+  b.innerHTML = (offline ? '연결 안 됨' : ('0' + lastSync.getHours()).slice(-2) + ':' + ('0' + lastSync.getMinutes()).slice(-2)) + ic(I.sync, 18);
+}
+function nav() {
+  var asks = D.items.filter(function (i) { return i.kind === '부탁' && i.who === me && i.status === '답 기다림'; }).length;
+  var talks = D.talks.filter(function (t) { return t.by !== me && !t.read; }).length;
+  var b = function (k, n, c) { return '<button data-a="go" data-id="' + k + '"' + (S.scr === k ? ' aria-current="page"' : '') + '>' + ic(I[k]) + n + (c ? '<em>' + c + '</em>' : '') + '</button>'; };
+  return b('today', '오늘') + b('cal', '캘린더') + '<button class="mic" data-a="voice" aria-label="말로 등록하기">' + ic(I.mic, 30) + '</button>' + b('req', '부탁', asks) + b('talk', '이야기', talks);
+}
+var VIEW = { today: vToday, cal: vCal, req: vReq, talk: vTalk };
+function title() { return S.scr === 'today' ? long(D.today) : { cal: '캘린더', req: '부탁', talk: '이야기' }[S.scr]; }
+
+/* ── 누구로 들어갈지 고르기 ── */
+var NAME = { '남편': '남편', '아내': '와이프' };
+function drawWho() {
+  app.innerHTML = '<main class="who"><h1>누구로 들어갈까요?</h1>' + (KAKAO ? kakao() : '') + ['아내', '남편'].map(function (m) {
+    return '<button data-a="enter" data-id="' + m + '" style="background:' + C[m].t + ';color:' + C[m].c + '">' + NAME[m] + (m === '남편' ? '으로' : '로') + ' 들어가기</button>';
+  }).join('') + '<p class="sub">한 번 고르면 이 휴대폰에서는 다음부터 바로 열려요.</p><button class="link" data-a="share">둘이 함께 쓸 주소 보내기</button></main>';
+}
+function kakao() {
+  return '<p class="tip">카톡 안에서는 마이크와 홈 화면 추가가 안 될 수 있어요. ' + (IOS ? 'Safari' : 'Chrome') + '로 열어 주세요.<br><a style="font-weight:600;color:inherit" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href) + '">다른 브라우저로 열기</a></p>';
+}
+/** 처음 한 번, 시트의 웹앱 주소를 넣는 화면 */
+function drawConn() {
+  app.innerHTML = '<main class="who"><h1>시트와 연결하기</h1><p>앱스 스크립트에서 배포하고 받은 주소를 붙여넣으세요. 처음 한 번만 하면 돼요.</p><input id="url" type="url" autocomplete="off" aria-label="웹앱 주소" placeholder="https://script.google.com/…/exec"><button class="btn sun" data-a="connect">연결하기</button></main>';
+}
+function connect() {
+  var c = readUrl(app.querySelector('#url').value);
+  if (!c) return toast('https://script.google.com 으로 시작하고 /exec 로 끝나는 주소를 넣어 주세요.', 1);
+  conn = c; toast('연결을 확인하고 있어요.');
+  server('sync', { rev: '' }).then(function (r) { took(r.state); store('dul-conn', c); keepUrl(); draw(); toast('연결됐어요.'); }, function (e) {
+    conn = ''; toast(e.message + ' 배포할 때 액세스를 "모든 사용자"로 했는지도 봐 주세요.', 1);
+  });
+}
+function share() {
+  var u = location.origin + location.pathname + '#' + conn;
+  if (navigator.share) return navigator.share({ title: '둘의 하루', url: u }).catch(function () {});
+  (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('주소를 복사했어요.'); }, function () { prompt('이 주소를 복사하세요.', u); });
+}
+/** 아이폰은 홈 화면 앱과 Safari의 저장 공간이 달라서, 주소 자체에 연결과 사람을 남겨 둡니다. */
+function keepUrl() { try { history.replaceState(null, '', location.pathname + (me ? '?me=' + (me === '남편' ? 'h' : 'w') : '') + '#' + conn); } catch (e) {} }
+function enter(m) { setMe(m); store('dul-me', m); keepUrl(); go('today'); sync(); }
+function draw() {
+  if (!conn) return drawConn();
+  if (!me) return drawWho();
+  if (S.scr === 'voice') return drawVoice();
+  if (S.scr === 'form') return drawForm();
+  app.innerHTML = '<header><h1>' + title() + '</h1><button class="sync" data-a="sync" aria-label="' + me + ' 화면, 지금 새로고침" style="background:' + C[me].t + ';color:' + C[me].c + '"></button></header><main>' + view() + '</main>' +
+    (S.scr === 'talk' ? '<form class="send" data-f="talk"><button type="button" class="out" style="font-weight:600;padding:0 12px" data-a="soften">순하게</button><textarea aria-label="하고 싶은 이야기" placeholder="하고 싶은 이야기" maxlength="1000">' + esc(S.draft) + '</textarea><button type="submit" class="dark" style="font-weight:600">남기기</button></form>' : '') +
+    '<nav aria-label="주 메뉴">' + nav() + '</nav>';
+  head();
+  if (S.scr === 'talk') { var m = app.querySelector('main'); m.scrollTop = m.scrollHeight; grow(); }
+}
+/** 입력 중인 칸은 건드리지 않고 목록만 새로 그립니다. */
+function refresh() {
+  if (!VIEW[S.scr]) return;
+  var m = app.querySelector('main'), y = m.scrollTop, end = m.scrollHeight - y - m.clientHeight < 40;
+  app.querySelector('h1').textContent = title();
+  m.innerHTML = view(); m.scrollTop = S.scr === 'talk' && end ? m.scrollHeight : y;
+  app.querySelector('nav').innerHTML = nav(); head();
+}
+function go(k) { S.scr = k; S.back = k; draw(); if (k === 'talk') markRead(); }
+
+/* ── 말하기 ── */
+var rec = null, run = 0;
+function openVoice() {
+  if (VIEW[S.scr]) S.back = S.scr;
+  S.scr = 'voice'; S.msg = ''; S.typed = '';
+  if (store('dul-type') === '1') { S.voice = 'type'; draw(); focusType(); } else startRec();
+}
+function focusType() { var t = app.querySelector('#typed'); if (t) t.focus(); }
+function toType(msg, text) { stopMic(); S.voice = 'type'; S.msg = msg || ''; if (text) S.typed = text; S.scr = 'voice'; draw(); focusType(); }
+function drawVoice() {
+  var v = S.voice, bars = '';
+  for (var k = 0; k < 17; k++) bars += '<i style="animation-delay:-' + (k * 0.13).toFixed(2) + 's"></i>';
+  var top = function (t) { return '<div class="top" style="align-items:center"><h1>' + t + '</h1><button class="link" style="text-decoration:none" data-a="cancel">취소</button></div>'; };
+  if (v === 'type') {
+    app.innerHTML = '<main class="voice">' + top('글로 남기기') + (S.msg ? '<p class="tip">' + esc(S.msg) + '</p>' : '') +
+      '<textarea id="typed" aria-label="등록할 내용" placeholder="토요일 10시 소아과, 퇴근길에 기저귀 사다 줘" maxlength="2000">' + esc(S.typed) + '</textarea>' +
+      '<p class="sub">키보드에 있는 마이크를 누르면 말로도 입력돼요. 여러 가지를 한꺼번에 적어도 나눠서 정리해요.</p>' +
+      '<div style="margin-top:auto" class="sec"><button class="btn big sun" data-a="typed">정리하기</button><div class="btns" style="justify-content:center"><button class="link" data-a="retry">마이크로 말하기</button><button class="link" data-a="blank">직접 입력</button></div></div></main>';
+    return;
+  }
+  var think = v === 'think', wait = v === 'ask';
+  app.innerHTML = '<main class="voice">' + top(think ? '정리하고 있어요' : wait ? '마이크를 준비하고 있어요' : '듣고 있어요') +
+    '<p class="say" id="say">' + (think ? esc(S.typed) : wait ? '마이크 사용을 물어보면 허용을 눌러 주세요.' : '편하게 말하세요.<br>여러 가지를 한꺼번에 말해도 돼요.') + '</p>' +
+    '<div class="wave ' + (wait ? '' : 'think') + '" aria-hidden="true">' + bars + '</div>' +
+    (think ? '' : '<div class="sec">' + (wait ? '' : '<button class="btn big sun" data-a="stop">다 말했어요</button>') + '<button class="link" data-a="type">글로 쓰기</button></div>') + '</main>';
+}
+function stopMic() {
+  run++; if (!rec) return; var r = rec; rec = null; r.done = true;
+  try { r.sr.abort(); } catch (e) {}
+}
+/** 말은 휴대폰의 음성 인식이 글자로 바꾸고, 그 글만 서버로 보냅니다. */
+function startRec() {
+  stopMic(); var id = ++run, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return noMic();
+  var r = rec = { sr: new SR(), kept: '', now: '', done: false, fails: 0 }, sr = r.sr;
+  sr.lang = 'ko-KR'; sr.interimResults = true;
+  sr.continuous = !/Android/i.test(navigator.userAgent); // 갤럭시는 한 문장씩 이어 듣는 편이 안정적
+  S.voice = 'ask'; draw();
+  sr.onstart = function () { if (id === run && S.voice === 'ask') { S.voice = 'listen'; draw(); } };
+  sr.onresult = function (e) {
+    var t = ''; for (var k = 0; k < e.results.length; k++) t += e.results[k][0].transcript + ' ';
+    r.now = t.replace(/\s+/g, ' ').trim(); r.fails = 0; store('dul-type', '0');
+    var el = document.getElementById('say'); if (el && id === run) el.textContent = heardText(r);
+  };
+  sr.onerror = function (e) {
+    if (id !== run || r.done || e.error === 'aborted' || e.error === 'no-speech') return;
+    r.done = true;
+    if (heardText(r)) return finishRec();
+    rec = null;
+    if (e.error === 'network') return toType('인터넷이 불안정해 말을 듣지 못했어요. 글로 남겨 주세요.');
+    noMic(e.error === 'not-allowed' || e.error === 'service-not-allowed');
+  };
+  sr.onend = function () {
+    r.kept = heardText(r); r.now = '';
+    if (r.finish) return r.finish();
+    if (id !== run || r.done) return;
+    // 말을 잠깐 멈춰도 "다 말했어요"를 누를 때까지 이어서 듣기
+    if (++r.fails > 8) return heardText(r) ? finishRec() : toType('소리가 들리지 않았어요. 글로 남겨 주세요.');
+    setTimeout(function () { if (id === run && !r.done) try { sr.start(); } catch (x) { r.done = true; } }, 150);
+  };
+  try { sr.start(); } catch (e) { rec = null; noMic(); }
+}
+function heardText(r) { return (r.kept + ' ' + r.now).trim(); }
+function noMic(denied) {
+  store('dul-type', '1');
+  toType(denied ? '마이크가 허용되지 않아 글로 남기는 화면을 열었어요.' : '이 휴대폰에서는 바로 들을 수 없어 글로 남기는 화면을 열었어요.');
+}
+function finishRec() {
+  var r = rec, id = run; if (!r || r.finish) return; r.done = true;
+  var sent = false;
+  r.finish = function () {
+    if (sent || id !== run) return; sent = true; rec = null;
+    var t = heardText(r); if (!t) return toType('소리가 들리지 않았어요. 다시 말하거나 글로 남겨 주세요.');
+    S.typed = t; S.voice = 'think'; draw(); understand({ text: t }, id);
+  };
+  try { r.sr.stop(); } catch (e) {}
+  setTimeout(r.finish, 700); // 마지막 낱말까지 받되 오래 기다리지 않음
+}
+function understand(p, id) {
+  return server('parse', p).then(function (r) {
+    if (id !== run) return;
+    if (!r.result.items.length) return toType('등록할 내용을 찾지 못했어요. 고쳐서 다시 해 주세요.', r.result.heard);
+    S.heard = r.result.heard;
+    openForm(r.result.items);
+  }, function (e) { if (id === run) toType(e.message, p.text); });
+}
+
+/* ── 확인하고 고치기 ── */
+function openForm(items, editId) {
+  if (VIEW[S.scr]) S.back = S.scr;
+  S.forms = items.map(function (i) { return { id: i.id || uid(), kind: i.kind || '일정', title: i.title || '', date: i.date || '', time: i.time || '', who: i.who || me, note: i.note || '', check: i.check || '', polite: i.polite || '', ai: i.polite || '' }; });
+  S.editId = editId || null; S.scr = 'form'; S.saving = false; askDel = false; draw();
+}
+function opt(l, v) { return l.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>'; }).join(''); }
+function drawForm() {
+  var ed = S.editId, n = S.forms.length, m = app.querySelector('main.fm'), y = m ? m.scrollTop : 0;
+  app.innerHTML = '<header><h1>' + (ed ? '고치기' : S.heard ? '이렇게 등록할까요?' : '직접 입력') + '</h1><button class="link" data-a="cancel" style="text-decoration:none">취소</button></header><main class="fm" style="gap:14px;padding-bottom:16px">' +
+    (S.heard && !ed ? '<p class="sub">들은 말: ' + esc(S.heard) + '</p>' : '') +
+    S.forms.map(function (f, k) {
+      var talk = f.kind === '이야기', a = ' data-k="' + k + '" data-n=';
+      return '<div class="form"' + '>' + (f.check ? '<p class="tip full">' + esc(f.check) + '</p>' : '') +
+        '<label class="full">' + (talk ? '이야기' : '제목') + (talk ? '<textarea' + a + '"title" maxlength="1000">' + esc(f.title) + '</textarea>' : '<input' + a + '"title" maxlength="100" value="' + esc(f.title) + '" class="' + (f.title ? '' : 'need') + '">') + '</label>' +
+        '<label>종류<select' + a + '"kind">' + opt(ed ? ['일정', '할 일', '부탁'] : ['일정', '할 일', '부탁', '이야기'], f.kind) + '</select></label>' +
+        (talk ? '<span></span>' : '<label>담당<select' + a + '"who" style="background:' + C[f.who].t + ';color:' + C[f.who].c + '">' + opt(['남편', '아내', '같이'], f.who) + '</select></label>' +
+          '<label>날짜<input type="date"' + a + '"date" value="' + f.date + '" class="' + (f.kind === '일정' && !f.date ? 'need' : '') + '"></label><label>시간<input type="time"' + a + '"time" value="' + f.time + '"></label>' +
+          '<label class="full">메모<input' + a + '"note" maxlength="300" value="' + esc(f.note) + '" placeholder="장소, 준비물"></label>' +
+          (f.kind === '부탁' && (!ed || (find(ed) || {}).from !== ot) ? '<label class="full">' + ot + '에게 이렇게 전해요<textarea style="height:96px"' + a + '"polite" maxlength="300" placeholder="비워 두면: ' + CALL[me] + '이 정중하게 부탁하셨어요.">' + esc(f.polite) + '</textarea></label>' : '')) +
+        (!ed && n > 1 ? '<button class="link full sub" data-a="drop" data-id="' + k + '">이건 빼기</button>' : '') + '</div>';
+    }).join('') + '</main><div class="foot">' +
+    (ed ? '<button class="btn big out" data-a="del">' + (askDel ? '정말 지우기' : '지우기') + '</button>' : '<button class="btn big out" data-a="again">다시 말하기</button>') +
+    '<button class="btn big sun" style="flex:1.6" data-a="save"' + (S.saving ? ' disabled' : '') + '>' + (S.saving ? '저장 중' : ed ? '저장' : n + '건 등록') + '</button></div>';
+  app.querySelector('main').scrollTop = y;
+}
+function saveForm() {
+  if (S.saving) return;
+  var f = S.forms, bad = f.filter(function (x) { return !x.title.trim() || (x.kind === '일정' && !x.date); })[0];
+  if (bad) return toast(bad.title.trim() ? '"' + bad.title + '"의 날짜를 골라 주세요.' : '제목을 적어 주세요.', 1);
+  S.saving = true; drawForm();
+  var ed = S.editId, day = f.map(function (x) { return x.kind === '이야기' ? '' : x.date; }).filter(Boolean)[0];
+  // 화면을 먼저 옮기지 않고 저장이 끝난 뒤 옮겨, 실패해도 말한 내용이 남게 합니다.
+  write(ed ? 'update' : 'add', ed ? { id: ed, item: f[0] } : { items: f }).then(function () {
+    S.saving = false; S.heard = '';
+    if (!ed && day) { S.sel = day; S.mon = day.slice(0, 7); S.filter = '전체'; go('cal'); }
+    else go(!ed && f[0].kind === '이야기' ? 'talk' : !ed && f[0].kind === '부탁' ? (S.box = 'out', 'req') : S.back);
+    toast(ed ? '고쳤어요.' : f.length + '건 등록했어요. ' + ot + ' 화면에도 곧 보여요.');
+  }, function (e) { S.saving = false; drawForm(); toast(e.message, 1); });
+}
+
+function grow() { var t = app.querySelector('.send textarea'); if (t) { t.style.height = '48px'; t.style.height = Math.min(150, Math.max(48, t.scrollHeight + 2)) + 'px'; } }
+var softening = false;
+/** 다듬은 글은 입력칸에만 넣고, 보내는 건 직접 누르게 합니다. */
+function soften() {
+  var x = S.draft.trim(); if (softening) return; if (!x) return toast('먼저 하고 싶은 말을 적어 주세요.');
+  softening = true; toast('부드럽게 다듬고 있어요.');
+  server('soften', { text: x }).then(function (r) {
+    softening = false; if (S.draft.trim() !== x) return;
+    S.draft = r.text; var t = app.querySelector('.send textarea'); if (t) { t.value = r.text; grow(); }
+    toast('읽어 보고 괜찮으면 남기기를 누르세요.');
+  }, function (e) { softening = false; toast(e.message, 1); });
+}
+
+/* ── 누르기와 입력 ── */
+var ACT = {
+  enter: enter, connect: connect, share: share, who: function () { setMe(''); store('dul-me', ''); keepUrl(); draw(); },
+  go: go, voice: openVoice, sync: function () { sync(true); },
+  check: function (id) { var i = find(id); if (i) setStatus(id, i.status === '완료' ? (i.kind === '부탁' ? '할게요' : '남음') : '완료'); },
+  accept: function (id) { setStatus(id, '할게요'); toast(ot + '에게 "할게요"라고 보여요.'); },
+  later: function (id) { var i = find(id), d = plus(i.date && i.date > D.today ? i.date : D.today, 1); setStatus(id, '날짜 바꿈', d); toast(dayName(d) + '로 옮겼어요.'); },
+  edit: function (id) { var i = find(id); if (i) { S.heard = ''; openForm([i], id); } },
+  day: function (id) { S.sel = id; refresh(); },
+  mon: function (n) { var d = dt(S.mon + '-01'); d.setUTCMonth(d.getUTCMonth() + +n); S.mon = d.toISOString().slice(0, 7); S.sel = S.mon === D.today.slice(0, 7) ? D.today : S.mon + '-01'; refresh(); },
+  filter: function (f) { S.filter = f; refresh(); },
+  box: function (b) { S.box = b; refresh(); },
+  new: function () { S.heard = ''; openForm([{ date: S.sel }]); },
+  plan: function (id) { var t = D.talks.filter(function (x) { return x.id === id; })[0]; S.heard = ''; openForm([{ title: t.text.replace(/\s+/g, ' ').slice(0, 100), who: '같이' }]); },
+  soften: soften,
+  type: function () { store('dul-type', '1'); toType(); },
+  retry: function () { S.typed = ''; startRec(); },
+  stop: finishRec,
+  typed: function () { var t = S.typed.trim(); if (!t) return focusType(); stopMic(); S.voice = 'think'; draw(); understand({ text: t }, run); },
+  blank: function () { stopMic(); S.heard = ''; openForm([{ date: D.today }]); },
+  cancel: function () { stopMic(); S.heard = ''; go(S.back); },
+  again: function () { S.heard = ''; openVoice(); },
+  drop: function (k) { S.forms.splice(+k, 1); drawForm(); },
+  save: saveForm,
+  del: function () {
+    if (!askDel) { askDel = true; return drawForm(); }
+    var id = S.editId; D.items = D.items.filter(function (i) { return i.id !== id; }); go(S.back); toast('지웠어요.');
+    write('status', { id: id, status: '삭제' }).catch(function () {});
+  }
+};
+app.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (b) ACT[b.dataset.a](b.dataset.id); });
+app.addEventListener('input', function (e) {
+  var t = e.target;
+  if (t.id === 'typed') S.typed = t.value;
+  else if (t.dataset.n) {
+    var f = S.forms[t.dataset.k]; f[t.dataset.n] = t.value;
+    // 제목이 바뀌면 AI가 만든 문장은 더 이상 맞지 않으므로 비웁니다. 직접 고친 문장은 그대로 둡니다.
+    if (t.dataset.n === 'title' && f.polite && f.polite === f.ai) { f.polite = ''; var o = app.querySelector('[data-n=polite][data-k="' + t.dataset.k + '"]'); if (o) o.value = ''; }
+  }
+  else if (t.closest('.send')) { S.draft = t.value; grow(); }
+});
+app.addEventListener('change', function (e) {
+  var t = e.target, f = t.dataset.n && S.forms[t.dataset.k]; if (!f) return;
+  f[t.dataset.n] = t.value;
+  if (t.dataset.n === 'kind' && t.value === '부탁' && f.who === me) f.who = ot;
+  if (t.tagName === 'SELECT') drawForm(); else if (t.value) t.classList.remove('need');
+});
+app.addEventListener('submit', function (e) {
+  e.preventDefault(); var x = S.draft.trim(); if (!x) return;
+  var id = uid(); S.draft = ''; app.querySelector('.send textarea').value = ''; grow();
+  D.talks.push({ id: id, by: me, text: x, at: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 19).replace('T', ' '), read: false });
+  refresh(); var m = app.querySelector('main'); m.scrollTop = m.scrollHeight;
+  write('add', { items: [{ id: id, kind: '이야기', title: x }] }).catch(function () {
+    S.draft = x; var t = app.querySelector('.send textarea'); if (t && !t.value) t.value = x;
+  });
+});
+setInterval(sync, SYNC_MS);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) sync(); });
+if (!IOS) { var mf = document.createElement('link'); mf.rel = 'manifest'; mf.href = 'manifest.webmanifest'; document.head.appendChild(mf); }
+if (conn) { store('dul-conn', conn); }
+var q = (location.search.match(/[?&]me=([hw])/) || [])[1], saved = q ? (q === 'h' ? '남편' : '아내') : store('dul-me');
+if (conn && (saved === '남편' || saved === '아내')) enter(saved); else draw();
+})();
+</script>
+</body>
+</html>
